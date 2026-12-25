@@ -182,6 +182,15 @@ The CLI shall operate consistently across supported environments without dependi
 - The initial version targets statically expressible annotation values and method signatures.
 - The user is responsible for ensuring the tool has permission to read source files and write the documentation file in sync mode.
 
+## 5.1 Clarifications
+
+On 2026-12-25, the user confirmed these requirements during the follow-up review:
+
+| Question | Resolution |
+|---|---|
+| How should documentation be updated? | `check` reports drift without writing; `sync` replaces only the marked section (FR-8 to FR-10). |
+| How are missing or invalid inputs handled? | Fail with a clear message and non-zero exit; do not create missing documentation (EH-1 to EH-5). |
+
 ## 6. Constraints
 
 - The tool shall analyze Java source statically only.

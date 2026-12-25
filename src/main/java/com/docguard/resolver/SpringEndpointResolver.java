@@ -46,6 +46,14 @@ public final class SpringEndpointResolver {
         }
 
         CompilationUnit compilationUnit = javaParserAdapter.parse(javaFile);
+        try {
+            return resolveCompilationUnit(compilationUnit);
+        } catch (IllegalArgumentException e) {
+            throw new IllegalArgumentException(e.getMessage() + " Source file: " + javaFile, e);
+        }
+    }
+
+    private List<Endpoint> resolveCompilationUnit(CompilationUnit compilationUnit) {
         List<Endpoint> endpoints = new ArrayList<>();
 
         for (ClassOrInterfaceDeclaration type : javaParserAdapter.findTopLevelClasses(compilationUnit)) {
@@ -167,7 +175,7 @@ public final class SpringEndpointResolver {
         if (annotationExpr instanceof NormalAnnotationExpr normalAnnotationExpr) {
             for (MemberValuePair pair : normalAnnotationExpr.getPairs()) {
                 if ("method".equals(pair.getNameAsString())) {
-                    return parseEnumValues(pair.getValue());
+                            return parseEnumValues(pair.getValue());
                 }
             }
         }
@@ -208,18 +216,12 @@ public final class SpringEndpointResolver {
         if (expression.isArrayInitializerExpr()) {
             ArrayInitializerExpr initializer = expression.asArrayInitializerExpr();
             for (Expression item : initializer.getValues()) {
-                if (item.isStringLiteralExpr()) {
-                    values.add(item.asStringLiteralExpr().getValue());
-                }
+                values.addAll(parseStringValues(item));
             }
             return values;
         }
 
-        if (expression.isNameExpr()) {
-            values.add(expression.asNameExpr().getNameAsString());
-        }
-
-        return values;
+        throw new IllegalArgumentException("Unsupported or unresolved annotation value; expected a string literal.");
     }
 
     private List<String> parseEnumValues(Expression expression) {
@@ -230,17 +232,23 @@ public final class SpringEndpointResolver {
 
         if (expression.isArrayInitializerExpr()) {
             for (Expression item : expression.asArrayInitializerExpr().getValues()) {
-                values.add(item.toString().replace("RequestMethod.", ""));
+                values.addAll(parseEnumValues(item));
             }
             return values;
         }
 
         if (expression.isFieldAccessExpr()) {
-            values.add(expression.toString().replace("RequestMethod.", ""));
-            return values;
+            String value = expression.toString();
+            int separator = value.lastIndexOf("RequestMethod.");
+            if (separator == 0 || (separator > 0 && value.charAt(separator - 1) == '.')) {
+                String method = value.substring(separator + "RequestMethod.".length());
+                if (Set.of("GET", "HEAD", "POST", "PUT", "PATCH", "DELETE", "OPTIONS", "TRACE").contains(method)) {
+                    return List.of(method);
+                }
+            }
         }
 
-        return values;
+        throw new IllegalArgumentException("Unsupported or unresolved HTTP method in @RequestMapping.");
     }
 
     private List<String> combinePaths(List<String> classPaths, List<String> methodPaths) {
@@ -300,27 +308,29 @@ public final class SpringEndpointResolver {
     }
 
     private List<String> extractPathVariables(MethodDeclaration method) {
-        List<String> names = new ArrayList<>();
-        for (com.github.javaparser.ast.body.Parameter parameter : method.getParameters()) {
-            for (AnnotationExpr annotation : parameter.getAnnotations()) {
-                if (annotation.getNameAsString().equals("PathVariable")) {
-                    names.add(parameter.getNameAsString());
-                }
-            }
-        }
-        return names;
+        return extractParameters(method, "PathVariable");
     }
 
     private List<String> extractQueryParams(MethodDeclaration method) {
-        List<String> names = new ArrayList<>();
+        return extractParameters(method, "RequestParam");
+    }
+
+    private List<String> extractParameters(MethodDeclaration method, String annotationName) {
+        List<String> parameters = new ArrayList<>();
         for (com.github.javaparser.ast.body.Parameter parameter : method.getParameters()) {
             for (AnnotationExpr annotation : parameter.getAnnotations()) {
-                if (annotation.getNameAsString().equals("RequestParam")) {
-                    names.add(parameter.getNameAsString());
+                if (annotation.getNameAsString().equals(annotationName)) {
+                    List<String> values = extractStringValues(annotation, "name", "value");
+                    List<String> names = values.stream().filter(value -> !value.isBlank()).distinct().toList();
+                    if (names.size() > 1) {
+                        throw new IllegalArgumentException("Conflicting names in @" + annotationName + ".");
+                    }
+                    String name = names.isEmpty() ? parameter.getNameAsString() : names.get(0);
+                    parameters.add(name + ": " + javaParserAdapter.getTypeName(parameter));
                 }
             }
         }
-        return names;
+        return parameters;
     }
 
     private String extractRequestBody(MethodDeclaration method) {

@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "hooks": {
+    "sessionEnd": [
+      {
+        "type": "command",
+        "powershell": "mvn -q test 2>&1 | Select-Object -Last 30",
+        "timeoutSec": 300
+      }
+    ]
+  }
+}

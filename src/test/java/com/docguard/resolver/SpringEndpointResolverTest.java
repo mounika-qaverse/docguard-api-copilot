@@ -3,6 +3,7 @@ package com.docguard.resolver;
 import com.docguard.model.Endpoint;
 import com.docguard.model.Parameter;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 
 import java.io.IOException;
 import java.nio.file.Files;
@@ -12,9 +13,12 @@ import java.util.List;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class SpringEndpointResolverTest {
+    @TempDir
+    Path tempDir;
 
     @Test
     void resolvesClassLevelAndMethodLevelMappings() throws IOException {
@@ -97,9 +101,73 @@ class SpringEndpointResolverTest {
 
         assertEquals(1, endpoints.size());
         Endpoint endpoint = endpoints.get(0);
-        assertEquals(List.of("userId"), endpoint.getPathVariables());
-        assertEquals(List.of("page"), endpoint.getQueryParams());
+        assertEquals(List.of("userId: String"), endpoint.getPathVariables());
+        assertEquals(List.of("page: String"), endpoint.getQueryParams());
         assertEquals("UserDto", endpoint.getRequestBody());
+    }
+
+    @Test
+    void extractsAnnotationAliasesAndParameterTypesForFr6() throws IOException {
+        Path sourceFile = tempDir.resolve("AliasController.java");
+        Files.writeString(sourceFile, """
+                class AliasController {
+                  @GetMapping("/users/{id}")
+                  String find(@PathVariable("id") long userId,
+                              @RequestParam(name = "page-size") Integer size,
+                              @RequestParam String filter) { return ""; }
+                }
+                """);
+
+        Endpoint endpoint = new SpringEndpointResolver().resolve(sourceFile).get(0);
+
+        assertEquals(List.of("id: long"), endpoint.getPathVariables());
+        assertEquals(List.of("page-size: Integer", "filter: String"), endpoint.getQueryParams());
+    }
+
+    @Test
+    void rejectsUnresolvedMappingPathForEh4() throws IOException {
+        Path sourceFile = tempDir.resolve("UnresolvedController.java");
+        Files.writeString(sourceFile, """
+                class UnresolvedController {
+                  @GetMapping(path = {"/valid", PATH})
+                  String find() { return ""; }
+                }
+                """);
+
+        IllegalArgumentException error = assertThrows(IllegalArgumentException.class,
+                () -> new SpringEndpointResolver().resolve(sourceFile));
+
+        assertTrue(error.getMessage().contains("unresolved annotation value"));
+        assertTrue(error.getMessage().contains(sourceFile.toString()));
+    }
+
+    @Test
+    void rejectsUnresolvedRequestMethodForEh4() throws IOException {
+        Path sourceFile = tempDir.resolve("UnresolvedMethod.java");
+        Files.writeString(sourceFile, """
+                class UnresolvedMethod {
+                  @RequestMapping(path = "/users", method = METHODS)
+                  String find() { return ""; }
+                }
+                """);
+
+        IllegalArgumentException error = assertThrows(IllegalArgumentException.class,
+                () -> new SpringEndpointResolver().resolve(sourceFile));
+
+        assertTrue(error.getMessage().contains("unresolved HTTP method"));
+    }
+
+    @Test
+    void rejectsUnresolvedParameterAliasForEh4() throws IOException {
+        Path sourceFile = tempDir.resolve("UnresolvedAlias.java");
+        Files.writeString(sourceFile, """
+                class UnresolvedAlias {
+                  @GetMapping("/users")
+                  String find(@RequestParam(name = PARAMETER_NAME) String filter) { return ""; }
+                }
+                """);
+
+        assertThrows(IllegalArgumentException.class, () -> new SpringEndpointResolver().resolve(sourceFile));
     }
 
     @Test

@@ -1,6 +1,7 @@
 package com.docguard.docs;
 
 import com.docguard.model.Endpoint;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -9,6 +10,16 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class MarkdownGeneratorTest {
+
+    @Test
+    @DisplayName("FR-7: generated heading starts on its own line after the marker")
+    void generatedHeadingStartsOnItsOwnLineAfterTheMarker() {
+        String document = "Before\n<!-- GENERATED:START -->\nold\n<!-- GENERATED:END -->\nAfter\n";
+
+        String updated = GeneratedSectionManager.replaceGeneratedSection(document, MarkdownGenerator.generate(List.of()));
+
+        assertTrue(updated.contains("<!-- GENERATED:START -->\n## Generated API Endpoints\n"));
+    }
 
     @Test
     void generatesDeterministicMarkdownWithEndpointFields() {

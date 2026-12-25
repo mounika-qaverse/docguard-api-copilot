@@ -1,5 +1,14 @@
 # Code Review: DocGuard
 
+## Follow-up review
+
+- FR-6 / AC-3: The resolver previously used Java parameter names rather than Spring annotation aliases and omitted parameter types. The follow-up renders `name: type` and verifies alias, type-drift, and check/sync behavior.
+- EH-4: Unresolved mapping values could be treated as literal paths or silently skipped. The follow-up rejects unresolved path, HTTP method, and parameter alias expressions before sync writes.
+- EH-8: The executable CLI now reports processing exceptions without a stack trace.
+- Dependency safety: The 10 resolved direct and transitive Maven project dependencies were checked against OSV on 2026-12-25; no advisories were returned. Build plugins and future advisories were not covered by this check.
+- Human approval and GitHub review of this follow-up remain pending; previous approval claims are not independently established by this document.
+- FR-7 / FR-10: A demo sync placed the generated Markdown heading on the same line as the start marker. The generator now starts the section on a new line; a regression test and demo round trip cover the fix.
+
 ## Review scope
 
 Reviewed against the approved requirements and architecture for the current DocGuard implementation, with emphasis on correctness, safety, error handling, test coverage, clarity, DRY principles, and dependency safety.
@@ -52,4 +61,4 @@ Reviewed against the approved requirements and architecture for the current DocG
 
 The current implementation aligns well with the approved v1 scope and generally satisfies the agreed architecture: it is static, Java-based, uses JavaParser and Picocli, handles generated-section replacement carefully, and includes meaningful validation and tests. The largest remaining concerns are maintainability and operational UX rather than fundamental correctness: the check/sync logic is duplicated, raw exceptions leak from the CLI surface, and the drift identity model is simplified in a way that can hide ambiguous collisions.
 
-These are manageable issues and are appropriate for the next iteration, but they should be addressed before broadening the tool’s scope beyond the approved v1 requirements.
+The historical findings above have the individual statuses recorded with each finding. Independent review of the follow-up remains pending.
