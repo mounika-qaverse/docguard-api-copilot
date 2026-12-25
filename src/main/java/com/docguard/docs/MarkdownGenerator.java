@@ -19,7 +19,7 @@ public final class MarkdownGenerator {
                 .toList();
 
         StringBuilder builder = new StringBuilder();
-        builder.append("## Generated API Endpoints\n\n");
+        builder.append("\n## Generated API Endpoints\n\n");
 
         if (orderedEndpoints.isEmpty()) {
             builder.append(EMPTY_SECTION_MESSAGE)

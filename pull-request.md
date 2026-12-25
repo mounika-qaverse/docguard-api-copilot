@@ -1,140 +1,56 @@
-# Pull Request: DocGuard v1 Final Delivery
+# DocGuard: follow-up fixes and agentic SDLC evidence
 
 ## Summary
 
-DocGuard is a Java 17 Maven CLI that statically analyzes Spring REST controller source code, generates a deterministic Markdown API section, and detects drift between the generated documentation and the current source model. This release delivers a safe, reviewable v1 workflow for `check` and `sync` modes, with fail-fast validation and clear diagnostics for invalid input and malformed generated sections.
+This follow-up improves the accuracy and presentation of generated Spring API documentation and hardens diagnostics for unresolved annotations. It also adds the Copilot customization files, a demo, and updated review and verification evidence for the capstone.
 
 ## Changes Made
 
-- SDLC documentation
-  - [requirements.md](./requirements.md)
-  - [architecture.md](./architecture.md)
-  - [design-review.md](./design-review.md)
-  - [impl-plan.md](./impl-plan.md)
-  - [code-review.md](./code-review.md)
-  - [verification-report.md](./verification-report.md)
-
-- Java CLI implementation
-  - [src/main/java/com/docguard/cli/DocGuardCli.java](./src/main/java/com/docguard/cli/DocGuardCli.java)
-  - [src/main/java/com/docguard/cli/CheckCommand.java](./src/main/java/com/docguard/cli/CheckCommand.java)
-  - [src/main/java/com/docguard/cli/SyncCommand.java](./src/main/java/com/docguard/cli/SyncCommand.java)
-  - [src/main/java/com/docguard/config/Config.java](./src/main/java/com/docguard/config/Config.java)
-  - [src/main/java/com/docguard/config/ConfigValidator.java](./src/main/java/com/docguard/config/ConfigValidator.java)
-
-- JavaParser based endpoint analysis
-  - [src/main/java/com/docguard/parser/JavaParserAdapter.java](./src/main/java/com/docguard/parser/JavaParserAdapter.java)
-  - [src/main/java/com/docguard/resolver/SpringEndpointResolver.java](./src/main/java/com/docguard/resolver/SpringEndpointResolver.java)
-  - [src/main/java/com/docguard/model/Endpoint.java](./src/main/java/com/docguard/model/Endpoint.java)
-  - [src/main/java/com/docguard/service/DocGuardService.java](./src/main/java/com/docguard/service/DocGuardService.java)
-
-- Markdown generation
-  - [src/main/java/com/docguard/docs/MarkdownGenerator.java](./src/main/java/com/docguard/docs/MarkdownGenerator.java)
-  - [src/main/java/com/docguard/docs/GeneratedSectionManager.java](./src/main/java/com/docguard/docs/GeneratedSectionManager.java)
-
-- Drift comparison
-  - [src/main/java/com/docguard/docs/DriftComparator.java](./src/main/java/com/docguard/docs/DriftComparator.java)
-
-- Check mode
-  - read-only drift reporting and exit-code behavior in [src/main/java/com/docguard/cli/CheckCommand.java](./src/main/java/com/docguard/cli/CheckCommand.java)
-
-- Sync mode
-  - generated-section replacement while preserving manual content in [src/main/java/com/docguard/cli/SyncCommand.java](./src/main/java/com/docguard/cli/SyncCommand.java)
-
-- Tests
-  - [src/test/java/com/docguard/cli/DocGuardCliTest.java](./src/test/java/com/docguard/cli/DocGuardCliTest.java)
-  - [src/test/java/com/docguard/config/ConfigValidatorTest.java](./src/test/java/com/docguard/config/ConfigValidatorTest.java)
-  - [src/test/java/com/docguard/discovery/SourceFileDiscoveryTest.java](./src/test/java/com/docguard/discovery/SourceFileDiscoveryTest.java)
-  - [src/test/java/com/docguard/docs/GeneratedSectionManagerTest.java](./src/test/java/com/docguard/docs/GeneratedSectionManagerTest.java)
-  - [src/test/java/com/docguard/docs/DriftComparatorTest.java](./src/test/java/com/docguard/docs/DriftComparatorTest.java)
-  - [src/test/java/com/docguard/docs/MarkdownGeneratorTest.java](./src/test/java/com/docguard/docs/MarkdownGeneratorTest.java)
-  - [src/test/java/com/docguard/io/MarkdownFileServiceTest.java](./src/test/java/com/docguard/io/MarkdownFileServiceTest.java)
-  - [src/test/java/com/docguard/parser/JavaParserAdapterTest.java](./src/test/java/com/docguard/parser/JavaParserAdapterTest.java)
-  - [src/test/java/com/docguard/resolver/SpringEndpointResolverTest.java](./src/test/java/com/docguard/resolver/SpringEndpointResolverTest.java)
-
-- GitHub Actions CI
-  - [.github/workflows/ci.yml](./.github/workflows/ci.yml)
-
-- README
-  - [README.md](./README.md)
-
-- Review fixes
-  - shared orchestration cleanup
-  - CLI exception boundary cleanup
-  - duplicate-endpoint ambiguity handling
-  - whitespace normalization ownership correction
-
-- Verification fixes
-  - corrected class-level `@RequestMapping` prefix handling
-  - fat JAR packaging for direct CLI execution
-  - explicit empty-source diagnostic `No endpoints discovered.`
+- `src/main/java/com/docguard/cli/DocGuardCli.java`: report executable CLI errors without stack traces (EH-8).
+- `src/main/java/com/docguard/resolver/SpringEndpointResolver.java`: resolve parameter aliases and types and reject unresolved annotation expressions (FR-6, EH-4).
+- `src/main/java/com/docguard/docs/MarkdownGenerator.java`: put the generated heading on its own line after the marker (FR-7).
+- `src/test/java/com/docguard/cli/DocGuardCliTest.java`: cover CLI diagnostics and check/sync behavior.
+- `src/test/java/com/docguard/resolver/SpringEndpointResolverTest.java`: cover aliases, types, and unresolved expressions.
+- `src/test/java/com/docguard/docs/MarkdownGeneratorTest.java`: cover heading placement.
+- `.github/copilot-instructions.md`: repository-wide Copilot guidance.
+- `.github/instructions/java-main.instructions.md` and `.github/instructions/java-tests.instructions.md`: Java source and test conventions.
+- `.github/agents/docguard-reviewer.agent.md`: DocGuard review agent.
+- `.github/prompts/code-review.prompt.md`, `.github/prompts/create-pr.prompt.md`, and `.github/prompts/verify.prompt.md`: reusable SDLC prompts.
+- `.github/skills/docguard-usage/SKILL.md`: check/sync usage skill.
+- `.github/hooks/hooks.json`: session-end test hook.
+- `.gitignore`: ignore build output and IDE files.
+- `demo/src/UserController.java`, `demo/docs/api.md`, and `demo/docs/api.md.template`: sample controller and documentation.
+- `requirements.md`: record follow-up clarifications confirmed by the user.
+- `README.md`: document parameter types and formatting migration.
+- `CHANGELOG.md`: record the initial release and follow-up fixes.
+- `code-review.md`: record follow-up findings and dependency assessment.
+- `verification-report.md`: record test, build, and document-quality evidence.
+- `pull-request.md`: provide this follow-up PR description.
 
 ## Test Evidence
 
-- 37 automated tests passed
-- 0 failures
-- Maven package passed
-- standalone JAR execution passed
-- all acceptance criteria AC-01 through AC-11 passed
-- final verification result PASS
+On 2026-12-25, using Java 21 with the compiler targeting Java 17:
 
-Representative commands:
-
-```bash
-mvn test
-mvn package
-java -jar target/docguard-0.1.0-SNAPSHOT.jar --help
+```text
+mvn test:    Tests run: 45, Failures: 0, Errors: 0, Skipped: 0; BUILD SUCCESS
+mvn package: Tests run: 45, Failures: 0, Errors: 0, Skipped: 0; BUILD SUCCESS
 ```
+
+The executable JAR help succeeded. A demo round trip verified drift detection without writes, heading and endpoint content, manual-content preservation, synchronized checking, and idempotent sync. OSV returned no advisories for the 10 resolved project dependencies. See `verification-report.md`.
 
 ## Known Limitations
 
-- direct Spring annotations supported in v1
-- composed/inherited meta-annotations are out of scope
-- no explicit file locking/concurrency strategy
-- generated/vendor directory filtering is deferred
-- runtime/reflection based endpoint discovery is out of scope
+- Static Java analysis only; application startup, live APIs, and OpenAPI generation are out of scope.
+- Composed or inherited mappings and arbitrary expression resolution are not supported.
+- Previously generated sections may need a one-time `sync` to include parameter types and correct heading placement. Formatting-only differences do not trigger drift.
+- Java 17 runtime execution was not reverified in the latest run. The dependency assessment excludes build plugins and later advisories.
 
 ## Reviewer Checklist
 
-- [ ] requirements reviewed
-- [ ] architecture reviewed
-- [ ] design review decisions reviewed
-- [ ] code review completed
-- [ ] tests passed
-- [ ] check mode verified
-- [ ] sync mode verified
-- [ ] manual Markdown preservation verified
-- [ ] negative scenarios verified
-- [ ] CI workflow reviewed
-- [ ] no secrets committed
-- [ ] known limitations acknowledged
-
-## Agentic SDLC Evidence
-
-GitHub Copilot was used across the DocGuard delivery lifecycle to accelerate and structure the work while keeping requirements and implementation decisions under explicit human review and approval.
-
-- Requirements: Copilot assisted with user-story review, requirement clarification, and drafting the v1 requirement set in [requirements.md](./requirements.md). The human approved the requirement decisions before implementation started.
-- Architecture: Copilot proposed the high-level design and component structure in [architecture.md](./architecture.md). The architecture was reviewed and accepted before coding.
-- Design Review: Copilot produced the formal design-review findings in [design-review.md](./design-review.md), including accepted and deferred decisions. Human-approved findings were then incorporated into the implementation and final design intent.
-- Implementation Planning: Copilot created the dependency-ordered implementation plan in [impl-plan.md](./impl-plan.md). The plan was reviewed and used as the execution roadmap for staged delivery.
-- Implementation: Copilot generated the Java 17 Maven implementation, CLI code, endpoint resolution, Markdown generation, and related tests. The implementation followed the approved requirements and architecture.
-- Code Review: Copilot identified maintainability and operational issues in [code-review.md](./code-review.md). The human approved the selected fixes and deferred items before code changes were applied.
-- Verification: Copilot assisted with final verification, including regression proof, packaging validation, and final report creation in [verification-report.md](./verification-report.md). Human-approved defect fixes were validated before final signoff.
-- Pull Request preparation: this PR summary consolidates the approved SDLC artifacts and final delivery evidence. Copilot recommendations and findings were reviewed and approved by a human before implementation and before final PR preparation.
-
-## Changelog
-
-### Initial release
-
-- added Java 17 Maven-based DocGuard CLI
-- implemented static Spring endpoint discovery via JavaParser
-- added deterministic Markdown generation and section markers
-- added drift detection and semantic compare for `check` mode
-- added safe generated-section replacement for `sync` mode
-- added fail-fast validation for invalid input and malformed docs
-- added unit and integration coverage for happy paths and edge cases
-- added GitHub Actions CI workflow and project README
-- completed review and verification activities for the approved v1 scope
-
-## Recommended PR Title
-
-DocGuard v1: static Spring API documentation sync, check/sync CLI, and verification-ready delivery
+- [ ] Review requirements and clarified behavior.
+- [ ] Review source changes, diagnostics, and manual-content preservation.
+- [ ] Review test and generated-document evidence.
+- [ ] Confirm CI passes and assess dependency safety.
+- [ ] Review Copilot customization files and hook behavior.
+- [ ] Confirm known limitations and migration guidance.
+- [ ] Approve the follow-up before merging.

@@ -79,7 +79,7 @@ Example:
 java -jar target/docguard-0.1.0-SNAPSHOT.jar sync --source ./src/main/java --docs ./docs/api.md
 ```
 
-`s`ync` mode replaces only the content between the generated markers and leaves manual Markdown outside the section untouched.
+`sync` mode replaces only the content between the generated markers and leaves manual Markdown outside the section untouched.
 
 ## Generated section markers
 
@@ -92,6 +92,10 @@ DocGuard expects generated content to be wrapped in these markers:
 
 The tool preserves everything before and after the markers exactly, replacing only the section content during sync.
 
+Path variables and query parameters are documented as `name: type`, using an explicit annotation `name` or `value` when present. Existing generated sections that contain names without types will report drift; run `sync` to update them (FR-6, FR-9).
+
+Generated headings start on a new line after the start marker. Run `sync` to update older sections; formatting-only differences do not trigger `check` drift (FR-7, FR-9, FR-10).
+
 ## Example drift output
 
 ```text
@@ -101,7 +105,7 @@ Added endpoints:
 
 Changed endpoints:
 - GET /api/users/{userId}
-  - queryParams: page -> page; size
+  - queryParams: page: int -> page: int; size: int
 ```
 
 ## Safety behavior
@@ -119,7 +123,8 @@ This v1 implementation intentionally stays narrow:
 - supports direct Spring annotation mappings only
 - does not support composed or inherited meta-annotation resolution
 - does not auto-create missing documentation files
-- does not scan vendor or generated directories by default
+- scans all Java files under the supplied source directory, including vendor or generated directories
+- rejects mapping paths, HTTP methods, and parameter aliases that are not statically expressible as supported literals
 - does not infer runtime-only or reflection-based endpoint behavior
 
 ## Agentic SDLC overview

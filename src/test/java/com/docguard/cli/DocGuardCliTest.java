@@ -4,11 +4,14 @@ import com.docguard.docs.GeneratedSectionManager;
 import com.docguard.docs.MarkdownGenerator;
 import com.docguard.model.Endpoint;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 import picocli.CommandLine;
 
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.PrintStream;
+import java.io.PrintWriter;
+import java.io.StringWriter;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
@@ -18,6 +21,8 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class DocGuardCliTest {
+    @TempDir
+    Path tempDir;
 
     @Test
     void checkCommandReturnsZeroWhenDocumentationMatchesSource() throws IOException {
@@ -31,7 +36,7 @@ class DocGuardCliTest {
                         "  public String listUsers(@PathVariable String userId, @RequestParam String page) { return \"x\"; }\n" +
                         "}\n");
 
-        Endpoint endpoint = new Endpoint("GET", "/api/users/{userId}", List.of("userId"), List.of("page"),
+        Endpoint endpoint = new Endpoint("GET", "/api/users/{userId}", List.of("userId: String"), List.of("page: String"),
                 "none", "String", "UserController", "listUsers", List.of());
         String expectedGeneratedSection = MarkdownGenerator.generate(List.of(endpoint));
         Path documentationFile = Files.createTempFile(sourceDirectory, "api", ".md");
@@ -222,6 +227,72 @@ class DocGuardCliTest {
         assertTrue(updatedContent.contains("<!-- GENERATED:START -->"));
         assertTrue(updatedContent.contains("GET | /api/users/{userId}"));
         assertTrue(updatedContent.endsWith("\nAfter\n"));
+    }
+
+    @Test
+    void syncAndCheckRoundTripParameterAliasesAndTypesForFr6() throws IOException {
+        Path sourceFile = tempDir.resolve("UserController.java");
+        Files.writeString(sourceFile, """
+                class UserController {
+                  @GetMapping("/users/{id}")
+                  String find(@PathVariable("id") long userId, @RequestParam(name = "size") int count) { return ""; }
+                }
+                """);
+        Path docs = tempDir.resolve("api.md");
+        Files.writeString(docs, "Before\n<!-- GENERATED:START -->\nold\n<!-- GENERATED:END -->\nAfter\n");
+
+        assertEquals(0, DocGuardCli.createCommandLine().execute("sync", "--source", tempDir.toString(), "--docs", docs.toString()));
+        String updated = Files.readString(docs);
+        assertTrue(updated.contains("| id: long | size: int |"));
+        assertEquals(0, DocGuardCli.createCommandLine().execute("check", "--source", tempDir.toString(), "--docs", docs.toString()));
+        assertEquals(updated, Files.readString(docs));
+        assertEquals(0, DocGuardCli.createCommandLine().execute("sync", "--source", tempDir.toString(), "--docs", docs.toString()));
+        assertEquals(updated, Files.readString(docs));
+    }
+
+    @Test
+    void syncRejectsUnresolvedMappingWithoutWritingForEh4() throws IOException {
+        Files.writeString(tempDir.resolve("UserController.java"), """
+                class UserController {
+                  @GetMapping(PATH)
+                  String find() { return ""; }
+                }
+                """);
+        Path docs = tempDir.resolve("api.md");
+        String original = "Before\n<!-- GENERATED:START -->\nold\n<!-- GENERATED:END -->\nAfter\n";
+        Files.writeString(docs, original);
+        StringWriter errors = new StringWriter();
+        CommandLine cli = DocGuardCli.createCommandLine().setErr(new PrintWriter(errors, true));
+
+        int exitCode = cli.execute("sync", "--source", tempDir.toString(), "--docs", docs.toString());
+
+        assertTrue(exitCode != 0);
+        assertEquals(original, Files.readString(docs));
+        assertTrue(errors.toString().contains("unresolved annotation value"));
+        assertFalse(errors.toString().contains("at com.docguard"));
+    }
+
+    @Test
+    void checkReportsParameterTypeDriftWithoutWritingForFr9() throws IOException {
+        Files.writeString(tempDir.resolve("UserController.java"), """
+                class UserController {
+                  @GetMapping("/users")
+                  String find(@RequestParam int size) { return ""; }
+                }
+                """);
+        Path docs = tempDir.resolve("api.md");
+        Files.writeString(docs, "<!-- GENERATED:START -->\n<!-- GENERATED:END -->\n");
+        assertEquals(0, DocGuardCli.createCommandLine().execute("sync", "--source", tempDir.toString(), "--docs", docs.toString()));
+        String oldDocs = Files.readString(docs);
+        Files.writeString(tempDir.resolve("UserController.java"), """
+                class UserController {
+                  @GetMapping("/users")
+                  String find(@RequestParam long size) { return ""; }
+                }
+                """);
+
+        assertEquals(1, DocGuardCli.createCommandLine().execute("check", "--source", tempDir.toString(), "--docs", docs.toString()));
+        assertEquals(oldDocs, Files.readString(docs));
     }
 
     private static Path sourceDirectoryMissing() {

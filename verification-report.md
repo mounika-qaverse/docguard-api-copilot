@@ -1,5 +1,32 @@
 # Verification Report: DocGuard
 
+## Follow-up verification (2026-12-25)
+
+- `mvn test`: 45 tests, 0 failures, 0 errors, 0 skipped; BUILD SUCCESS.
+- `mvn package`: 45 tests, 0 failures, 0 errors, 0 skipped; BUILD SUCCESS.
+- Executable JAR `--help`: passed. Runs used Java 21 with the compiler targeting Java 17.
+- A temporary copy of the demo document was checked and synced: drift detection was read-only, the generated heading and GET/POST endpoint fields were correct, manual content was preserved, a subsequent check was read-only, and a second sync was identical (FR-7 to FR-10).
+- `mvn dependency:tree` and an OSV querybatch check of all 10 resolved direct and transitive project dependencies returned no advisories. Build plugins and later advisories were not covered.
+- Human review and the target repository pull request are pending.
+
+## Follow-up verification (2026-12-16)
+
+The results below cover the local follow-up, not a new merged PR or independent human approval. The historical report follows.
+
+- `mvn test`: 44 tests, 0 failures, 0 errors, 0 skipped; BUILD SUCCESS.
+- `mvn package`: 44 tests, 0 failures, 0 errors, 0 skipped; BUILD SUCCESS.
+- `java -jar target/docguard-0.1.0-SNAPSHOT.jar --help`: succeeded.
+- The runs used Java 21 with the Maven compiler configured for Java 17; execution on a Java 17 runtime was not reverified.
+- New tests cover parameter aliases and types, parameter type drift, check/sync round trips, unresolved paths, HTTP methods and parameter aliases, and refusal to write on unresolved mappings (FR-6, FR-9, EH-4).
+- OSV querybatch returned no advisories for the resolved direct and transitive Maven project dependencies. This is a point-in-time check, not an assessment of Maven build plugins or a guarantee of security.
+- Previously generated sections with parameter names alone require `sync` to include types.
+- The GitHub PR checklist and independent human review remain pending for this follow-up. Copilot customizations and `CHANGELOG.md` are in the local follow-up, not yet delivered to the target repository.
+
+```text
+Tests run: 44, Failures: 0, Errors: 0, Skipped: 0
+BUILD SUCCESS
+```
+
 ## Verification Scope
 
 This verification re-ran the final validation of DocGuard after the approved defect fixes. The review covered automated tests, package/build verification, direct CLI execution, static endpoint resolution, drift detection, check/sync behavior, edge-case handling, and generated Markdown quality.
@@ -9,7 +36,7 @@ This verification re-ran the final validation of DocGuard after the approved def
 - OS: Windows 11 / Windows_NT
 - Java: 17
 - Maven: Maven 3.x
-- Project root: `C:\Users\PranavSingh\Documents\GH300\docguard-api-sync`
+- Project root: `<project-root>`
 - CLI execution method: direct JAR invocation via `java -jar target/docguard-0.1.0-SNAPSHOT.jar ...`
 
 ## Previous Verification Result
@@ -40,7 +67,7 @@ Those issues were fixed before this re-verification pass, as required.
 
 ## Test Summary
 
-Automated test evidence from the latest Maven run:
+Automated test evidence from the historical Maven run:
 - `com.docguard.cli.DocGuardCliTest`: 13 tests, 0 failures
 - `com.docguard.discovery.SourceFileDiscoveryTest`: 2 tests, 0 failures
 - `com.docguard.config.ConfigValidatorTest`: 4 tests, 0 failures
